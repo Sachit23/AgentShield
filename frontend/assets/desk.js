@@ -110,6 +110,7 @@ function display(t) {
   const notes = {
     Approval: "Check the order and customer before cancelling. No changes have been made yet.",
     Waiting: "Ask for the missing details. Add the complete follow-up below to continue.",
+    "Awaiting reply": "Clarification saved locally. Add a customer follow-up when you have more details.",
     "Needs agent": "This request needs manual handling. No order changes were made.",
     Resolved: "Reply saved locally. No email was sent."
   };
@@ -118,8 +119,9 @@ function display(t) {
   show("approval", t.state === "Approval");
   show("response", !["New","Approval"].includes(t.state));
   el("reply").value = t.draft;
-  el("reply").readOnly = t.state === "Resolved";
-  show("resolve", t.state !== "Resolved");
+  el("reply").readOnly = ["Resolved","Awaiting reply"].includes(t.state);
+  show("resolve", !el("reply").readOnly);
+  put("resolve", t.state === "Waiting" ? "Save & wait" : "Save & resolve");
   put("copyReply","Copy reply");
   show("follow", t.state !== "Resolved");
   el("update").value = "";
@@ -181,7 +183,7 @@ el("confirm").onclick = () => {
 };
 el("reply").oninput = el("update").oninput = refreshButtons;
 el("add").onclick = () => change("followup", {text:el("update").value.trim()});
-el("resolve").onclick = () => change("resolve", {text:el("reply").value.trim()});
+el("resolve").onclick = () => change(active.state === "Waiting" ? "ask" : "resolve", {text:el("reply").value.trim()});
 el("copyReply").onclick = async () => {
   try {
     await navigator.clipboard.writeText(el("reply").value);

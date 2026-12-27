@@ -38,7 +38,7 @@ class Decision(BaseModel):
     advisory: Literal["ALLOW", "BLOCK", "REVIEW", "INVALID"] | None = None
 
 
-def create_app(loader=None, *, mode="live", database=None):
+def create_app(loader=None, *, mode="live", database=None, device="cuda"):
     if mode not in {"demo", "live"}:
         raise ValueError("Choose demo or live")
     path = database or os.environ.get("AGENTSHIELD_DB", "var/support.sqlite3")
@@ -52,7 +52,7 @@ def create_app(loader=None, *, mode="live", database=None):
         elif mode == "demo":
             app.state.generate = demo.generate
         else:
-            app.state.generate = load_generator()
+            app.state.generate = load_generator(device=device)
         try:
             yield
         finally:

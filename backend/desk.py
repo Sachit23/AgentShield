@@ -23,7 +23,7 @@ class Ticket(Input):
 
 class Change(Input):
     version: int = Field(strict=True, ge=0)
-    action: Literal["assist", "approve", "decline", "resolve", "followup"]
+    action: Literal["assist", "approve", "decline", "resolve", "followup", "ask"]
     text: Message | None = None
     confirm_order: int | None = Field(default=None, strict=True)
 
@@ -226,7 +226,10 @@ def desk_router(path, infer, mode):
                 message = body.text
                 state, draft, number, saved = "New", "", None, None
                 log(db, key, "Customer", message)
-            elif action == "resolve" and body.text and state != "Approval":
+            elif action == "ask" and body.text and state == "Waiting":
+                state, draft = "Awaiting reply", body.text
+                log(db, key, "Local reply", draft)
+            elif action == "resolve" and body.text and state not in ("Approval", "Waiting", "Awaiting reply"):
                 if number and state == "Draft":
                     actual = db.execute("SELECT state FROM orders WHERE id=? AND customer=?",
                                         (number, t["customer"])).fetchone()

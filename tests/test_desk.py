@@ -61,6 +61,8 @@ class DeskTests(unittest.TestCase):
     def test_missing_id_followup_and_decline(self):
         waiting = self.action(self.create("Cancel my order"))
         self.assertEqual(waiting["state"], "Waiting")
+        waiting = self.action(waiting, "ask", text=waiting["draft"])
+        self.assertEqual(waiting["state"], "Awaiting reply")
         updated = self.action(waiting, "followup", text="Cancel order 8942")
         self.action(waiting, "followup", 409, text="Cancel order 7281")
         decline = self.action(self.action(updated), "decline")

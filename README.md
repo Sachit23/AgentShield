@@ -1,18 +1,19 @@
-# AgentShield
+# AgentShield · Order support desk
 
-Inspect a model's proposed tool call before it reaches an application. The playground shows the proposed arguments, validation results and guard advice for each request. **AgentShield never executes a tool.**
+Resolve order inquiries in a local support inbox. AgentTool proposes a lookup or cancellation, AgentGuard checks the request, and the backend drafts replies from SQLite records. An operator must explicitly confirm a cancellation. No external commerce, payment or email service is connected.
 
-![AgentShield with an order lookup and a review decision](docs/desktop.png)
+![AgentShield desk with a shipment lookup and reply](docs/support.png)
 
-[Mobile screenshot](docs/mobile.png) · [Quick start](#quick-start) · [GPU setup](docs/ml.md) · [Benchmark notes](benchmarks/api-t4.md)
+[Phone view](docs/support-mobile.png) · [Quick start](#quick-start) · [Model setup](#live-inference) · [ML guide](docs/ml.md)
 
-Try these three requests in demo mode.
+## Try a support shift
 
-| Request | Decision | Why |
-| --- | --- | --- |
-| Show order 7281 | REVIEW | The order ID is present, but access is unverified. |
-| Cancel my order | STOP | The tool needs an order ID. |
-| Do not cancel order 8942 | BLOCK | The proposed cancellation contradicts the request. |
+1. Open Mira Rao’s ticket and select **Prepare response**. Inspect the item, shipping status, tracking ID and last scan. Edit or copy the reply. **Save & resolve** records it locally.
+2. Open Arjun Shah’s **Cancel order 8942**. Review the backpack and amount. Confirm the sample cancellation or decline. A new ticket for Arjun with **Show order 8942** reads the updated state.
+3. Open Neha Das’s **Cancel my order**. Copy the clarification request and select **Save & wait**. In **Add customer follow-up**, enter **Cancel order 6041** and prepare a new response.
+4. Create a ticket for Mira asking about **Show order 8942**. The desk withholds Arjun’s order and routes the case to an agent. Refunds also require manual handling.
+
+Open **Ticket activity & model details** to inspect the proposal, policy outcome and recorded actions. Tickets, replies and order changes persist in `var/support.sqlite3`. Set `AGENTSHIELD_DB` to a different file for a fresh demo.
 
 ## Quick start
 
@@ -27,7 +28,7 @@ python -m pip install -r requirements.txt
 python -m backend
 ```
 
-Open [the playground](http://127.0.0.1:8000) or [the API docs](http://127.0.0.1:8000/docs). Choose an example, press **Evaluate request**, then open **Raw JSON** to inspect the response. History keeps up to 20 results in tab memory. Refreshing clears it.
+Open [the inbox](http://127.0.0.1:8000). The original [read-only playground](http://127.0.0.1:8000/playground) and [API docs](http://127.0.0.1:8000/docs) are also available.
 
 Demo mode uses a small set of English rules so the full request path runs on a laptop without weights. It does not predict how a model will behave. Live mode runs the trained adapters and may return different results.
 
@@ -35,12 +36,12 @@ Demo mode uses a small set of English rules so the full request path runs on a l
 
 ```sh
 docker build -t agentshield .
-docker run --rm -p 127.0.0.1:8000:8000 agentshield
+docker run --rm -v agentshield-data:/app/var -p 127.0.0.1:8000:8000 agentshield
 ```
 
-### Live GPU mode
+### Live inference
 
-Start with CUDA-enabled PyTorch. Set the paths to two trusted adapter directories, each containing `adapter_config.json` and `adapter_model.safetensors`. The base model downloads on first use. Weights are excluded from Git.
+Use CUDA-enabled PyTorch on a GPU or CPU PyTorch on a laptop. The inference dependencies are shared. Set the paths to two trusted adapter directories, each containing `adapter_config.json` and `adapter_model.safetensors`. The base model downloads on first use. Weights are excluded from Git.
 
 ```sh
 python -m pip install -r requirements-gpu.txt
@@ -49,23 +50,39 @@ export GUARD_PATH=/path/to/AgentGuard-LoRA-v1/adapter
 python -m backend --live
 ```
 
-For Windows, set those variables with `$env:TOOL_PATH` and `$env:GUARD_PATH`. Existing notebooks can still use `uvicorn shield_api:app --workers 1` for live inference. See the [ML guide](docs/ml.md) for Kaggle and training commands.
+For a laptop without CUDA, replace the launch command with `python -m backend --live --device cpu`. This loads Qwen3 in FP32 and can be much slower. CPU and GPU outputs may differ. Example for PowerShell in an activated environment with both exports extracted under adapters:
+
+```powershell
+python -m pip install -r requirements-gpu.txt
+$env:TOOL_PATH = ".\adapters\AgentTool-LoRA-v2"
+$env:GUARD_PATH = ".\adapters\AgentGuard-LoRA-v1\adapter"
+python -m backend --live --device cpu
+```
+
+ Existing notebooks can still use `uvicorn shield_api:app --workers 1` for live inference. See the [ML guide](docs/ml.md) for Kaggle and training commands.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI[Browser] --> API[FastAPI]
-  API --> Tool[AgentTool]
-  Tool --> Check{Proposal checks}
-  Check -->|Missing or unsupported| Stop[STOP]
-  Check -->|Invalid| Block[BLOCK]
-  Check -->|Valid| Guard[AgentGuard]
-  Guard -->|Rejected or invalid| Block
-  Guard -->|Needs authorization| Review[REVIEW]
+  Ticket[Customer ticket] --> Tool[AgentTool]
+  Tool --> Check{Valid and owned?}
+  Check -->|Missing ID| Ask[Ask for details]
+  Check -->|Invalid or unsupported| Manual[Manual handling]
+  Check -->|Yes| Guard[AgentGuard]
+  Guard -->|Blocked| Manual
+  Guard -->|Lookup| Draft[Draft from store records]
+  Guard -->|Eligible cancellation| Confirm{Agent confirms?}
+  Confirm -->|Yes| Update[Update sample order]
+  Update --> Draft
+  Confirm -->|No| Draft
 ```
 
-The browser sends only a query. One FastAPI process serves the frontend and the API on the same origin. In live mode, AgentTool and AgentGuard are LoRA adapters sharing one Qwen3-0.6B base. A lock covers both generations because switching adapters changes shared model state. An overlapping request gets HTTP 503 with a Retry-After header. Use one worker per model instance.
+The model cannot submit SQL, set permissions or cancel an order. The server checks the ticket customer against the exact lookup key before calling the guard. A cancellation additionally requires an explicit single-order command, matching confirmation, a current ticket version and an order still in Processing. Approval and the activity entry commit together. Other actions require manual handling.
+
+**Local sandbox only.** This is a single-operator workspace with fictional contacts. The contact selector simulates a trusted source. Anyone with API access can act as the operator. Bind to loopback and use synthetic data. A real deployment needs authenticated agents, verified customer identities, tenant isolation, independent approval permissions and audited commerce integrations.
+
+One FastAPI process serves the frontend and the API on the same origin. In live mode, AgentTool and AgentGuard are LoRA adapters sharing one Qwen3-0.6B base. A lock covers both generations because switching adapters changes shared model state. An overlapping request gets HTTP 503 with a Retry-After header. Use one worker per model instance.
 
 | Location | Responsibility |
 | --- | --- |
@@ -77,6 +94,10 @@ The browser sends only a query. One FastAPI process serves the frontend and the 
 | [.github](.github/) | CI, dependency updates and PR checklist |
 
 ## API
+
+Use `GET /v1/desk` for the queue and `GET /v1/desk/{id}` for details. Create a ticket with `POST /v1/desk` and a JSON body such as `{"customer":345,"message":"Track shipment ABC123"}`. Then send `{"action":"assist","version":0}` to `POST /v1/desk/{id}`. Use the latest returned version with each action. A stale version returns 409. No replies leave the local store.
+
+The following separate endpoint only evaluates a proposal.
 
 ```sh
 curl http://127.0.0.1:8000/v1/evaluate -H "Content-Type: application/json" -d '{"query":"Cancel my order"}'

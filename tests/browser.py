@@ -74,6 +74,8 @@ def desk(browser, url, width):
     expect(page.locator("#message")).to_have_text("Cancel my order")
     page.locator("#assist").click()
     expect(page.locator("#state")).to_have_text("Waiting")
+    page.locator("#resolve").click()
+    expect(page.locator("#state")).to_have_text("Awaiting reply")
     page.locator("#follow summary").click()
     page.locator("#update").fill("Cancel order 6041")
     page.locator("#add").click()
@@ -84,7 +86,7 @@ def desk(browser, url, width):
     page.close()
 
 
-def main():
+def run_view(width):
     Path("screenshots").mkdir(exist_ok=True)
     with TemporaryDirectory() as tmp, socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -99,9 +101,8 @@ def main():
             assert server.started
             with sync_playwright() as p:
                 browser = p.chromium.launch()
-                for width in [1366, 390]:
-                    desk(browser, f"http://127.0.0.1:{sock.getsockname()[1]}/", width)
-                    check(browser, f"http://127.0.0.1:{sock.getsockname()[1]}/", width)
+                desk(browser, f"http://127.0.0.1:{sock.getsockname()[1]}/", width)
+                check(browser, f"http://127.0.0.1:{sock.getsockname()[1]}/", width)
                 browser.close()
         finally:
             server.should_exit = True
@@ -109,4 +110,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    for width in [1366, 390]:
+        run_view(width)
