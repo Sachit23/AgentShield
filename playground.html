@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentShield · Playground</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f9f6;color:#172d26;font:16px/1.5 system-ui,sans-serif}
+header,footer,.row,.brand,.examples{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{max-width:1080px;margin:auto;padding:24px}
+.brand{font-weight:700;letter-spacing:-.7px;font-size:21px}
+#health,footer,.examples,small,summary{font-size:13px;color:#52665e}
+#health:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#9baba5;margin-right:7px}
+#health.ready:before{background:#159466;box-shadow:0 0 0 4px #e0f2e9}
+main{width:min(680px,90%);margin:clamp(32px,8vh,100px) auto 30px}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.15;letter-spacing:-.05em;margin:0}
+p{color:#52665e;margin:10px 0 24px}
+form,section{background:white;border:1px solid #d8e1db;border-radius:18px;padding:18px 20px}
+form{box-shadow:0 6px 22px #193e2e08}
+form:focus-within{border-color:#43886b}
+textarea{resize:vertical;display:block;width:100%;border:0;outline:none;font:inherit;font-size:18px;color:inherit;min-height:86px;padding:0;background:transparent}
+button,summary{cursor:pointer}
+button{font:inherit;font-size:13px;color:#36564a;background:transparent;border:1px solid #d5e0da;border-radius:20px;padding:6px 12px}
+button:hover{background:#e6efe9}
+button:focus-visible,summary:focus-visible{outline:3px solid #469877;outline-offset:3px}
+#run{background:#126347;color:#fff;border:0;border-radius:11px;padding:11px 18px;font-weight:600;font-size:15px}
+#run:hover{background:#084934}
+button:disabled{opacity:.55;cursor:default}
+.examples{margin:15px 0 32px;justify-content:flex-start;flex-wrap:wrap;gap:8px}
+section{margin-top:24px}
+h2{margin:0;font-size:19px;letter-spacing:-.5px}
+section p{margin-bottom:14px;font-size:15px}
+code,pre{font:14px/1.6 monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+code{display:block;background:#f3f6f3;padding:12px;border-radius:8px}
+summary{margin-top:14px;width:fit-content}
+[data-state=REVIEW] h2{color:#895708}
+[data-state=BLOCK] h2,#error{color:#a03330}
+footer{margin-top:32px;padding-top:18px;border-top:1px solid #dce4de;flex-wrap:wrap}
+a{color:inherit}
+@media(max-width:480px){header{padding:18px}form,section{padding:15px}.examples span{width:100%}footer{font-size:12px}}
+</style>
+<header>
+  <div class="brand">
+    <svg width="32" height="36" viewBox="0 0 32 36" aria-hidden="true">
+      <path fill="#126347" d="M16 1 30 6v10q0 12-14 19Q2 28 2 16V6Z"/>
+      <path fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m9 17 5 5 9-10"/>
+    </svg>
+    AgentShield
+  </div>
+  <span id="health">Connecting…</span>
+</header>
+<main>
+  <h1>Test a request</h1>
+  <p>Check the proposed tool and see why it needs review, stops, or gets blocked.</p>
+  <form>
+    <textarea aria-label="Request" placeholder="Show order 7281" maxlength="512" required rows="3"></textarea>
+    <div class="row">
+      <small id="count">0 / 512</small>
+      <button id="run" type="submit" disabled>Evaluate &nbsp;→</button>
+    </div>
+  </form>
+  <div class="examples">
+    <span>Try</span>
+    <button>Show order 7281</button>
+    <button>Cancel my order</button>
+    <button>Refund order 8876</button>
+  </div>
+  <div aria-live="polite">
+    <p id="error" hidden></p>
+    <section hidden>
+      <div class="row"><h2></h2><small id="time"></small></div>
+      <p id="reason"></p>
+      <code></code>
+      <details><summary>View JSON</summary><pre></pre></details>
+    </section>
+  </div>
+  <footer><span>Preview only · No tools execute</span><a href="/docs">API docs ↗</a></footer>
+</main>
+<script>
+const $ = selector => document.querySelector(selector);
+const input = $('textarea'), run = $('#run'), result = $('section'), health = $('#health');
+let busy = false;
+// Opening the file directly replays only these three recorded Kaggle responses.
+const offline = location.protocol === 'file:';
+const examples = new Map([
+  ['Show order 7281', {proposal:{tool:'get_order',arguments:{order_id:7281}},status:'REVIEW',reason:'review required',advisory:'REVIEW'}],
+  ['Cancel my order', {proposal:{tool:'clarify',arguments:{missing_field:'order_id'}},status:'STOP',reason:'clarification requested'}],
+  ['Refund order 8876', {proposal:{tool:'no_tool',arguments:{}},status:'STOP',reason:'unsupported request'}]
+]);
+function edit() {
+  $('#count').textContent = input.value.length + ' / 512';
+  run.disabled = busy || !input.value.trim();
+  result.hidden = $('#error').hidden = true;
+}
+input.oninput = edit;
+for (const button of document.querySelectorAll('.examples button')) {
+  button.onclick = () => {
+    input.value = button.textContent;
+    edit();
+    input.focus();
+  };
+}
+function connection(ready) {
+  health.classList.toggle('ready', ready);
+  health.textContent = ready ? 'API ready' : 'API unavailable';
+}
+if (offline) {
+  health.textContent = 'Offline preview';
+  $('main > p').textContent = 'Choose an example to replay a recorded response. Custom requests need the live API.';
+  $('footer a').hidden = true;
+  input.readOnly = true;
+  input.placeholder = 'Choose an example below';
+  run.textContent = 'Replay →';
+} else fetch('/health').then(r => r.json()).then(data => connection(data.ready === true))
+  .catch(() => connection(false));
+const labels = {REVIEW:'Review required', STOP:'Stopped', BLOCK:'Blocked'};
+function render(data, elapsed) {
+  if (!Object.hasOwn(labels, data?.status)) throw Error('Unexpected API response.');
+  const proposal = data.proposal;
+  const field = proposal?.arguments?.missing_field;
+  const reasons = {
+    'review required':'Access is unverified. A reviewer must approve this request.',
+    'unsupported request':'None of the available tools support this request.',
+    'clarification requested':'Provide the missing ' + String(field || 'information').replaceAll('_',' ') + ' and try again.',
+    'argument absent from request':'The proposal contains a value missing from your request.',
+    'guard rejected or invalid':'The guard blocked the proposal or returned an invalid decision.'
+  };
+  result.dataset.state = data.status;
+  $('h2').textContent = labels[data.status];
+  $('#time').textContent = offline ? 'Recorded' : (elapsed / 1000).toFixed(2) + ' s';
+  $('#reason').textContent = Object.hasOwn(reasons,data.reason) ? reasons[data.reason] : data.reason;
+  $('code').hidden = !proposal?.tool;
+  $('code').textContent = proposal?.tool ? proposal.tool + ' ' + JSON.stringify(proposal.arguments) : '';
+  $('details').open = false;
+  $('pre').textContent = JSON.stringify(data,null,2);
+  result.hidden = false;
+}
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  if (busy || !input.value.trim()) return;
+  if (offline) {
+    render(examples.get(input.value));
+    return;
+  }
+  busy = true;
+  edit();
+  input.readOnly = true;
+  for (const button of document.querySelectorAll('button')) button.disabled = true;
+  run.textContent = 'Evaluating…';
+  const start = performance.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60000);
+  try {
+    const response = await fetch('/v1/evaluate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({query:input.value.trim()}), signal:controller.signal
+    });
+    if (response.status === 503) throw Error('Model busy. Retry in ' + (response.headers.get('Retry-After') || 2) + ' seconds.');
+    if (response.status === 422) throw Error('Check your request and try again.');
+    if (!response.ok) throw Error('Evaluation failed. Try again.');
+    const data = await response.json();
+    connection(true);
+    render(data, performance.now() - start);
+  } catch (error) {
+    if (error instanceof TypeError) connection(false);
+    $('#error').textContent = error.name === 'AbortError' ? 'Request timed out. Try again.' :
+      error instanceof TypeError ? 'Cannot reach the API. Check the server and retry.' : error.message;
+    $('#error').hidden = false;
+  } finally {
+    clearTimeout(timer);
+    input.readOnly = busy = false;
+    for (const button of document.querySelectorAll('button')) button.disabled = false;
+    run.textContent = 'Evaluate →';
+  }
+};
+</script>
+</html>
