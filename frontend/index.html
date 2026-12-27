@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AgentShield · Playground</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="brand" href="/"><img src="/assets/mark.svg" width="31" alt="">AgentShield</a>
+    <nav aria-label="Workspace">
+      <a href="#playground" aria-current="page">Playground</a>
+      <a href="#history">History <span id="total">0</span></a>
+    </nav>
+    <a class="docs" href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+  </div></header>
+  <main class="wrap">
+    <div class="hero">
+      <div><div id="connection" role="status">Connecting</div>
+        <h1>Request playground</h1>
+        <p id="intro">Inspect a proposed tool call before it can run.</p>
+      </div>
+    </div>
+    <div id="playground">
+      <form class="card">
+        <div class="row"><label for="query">Request</label><button type="button" class="link" id="clear">Clear</button></div>
+        <div class="editor">
+          <textarea id="query" required rows="4" maxlength="512" placeholder="Enter a request…" aria-describedby="hint">Show order 7281</textarea>
+          <div class="row"><small id="hint">Ctrl / ⌘ + Enter</small><small id="count"></small></div>
+        </div>
+        <button id="run" disabled>Evaluate request <span>→</span></button>
+        <h2>Examples</h2>
+        <div id="examples">
+          <button type="button">Show order 7281</button>
+          <button type="button">Cancel my order</button>
+          <button type="button">Do not cancel order 8942</button>
+          <button type="button">Weather in Hyderabad</button>
+        </div>
+      </form>
+      <section class="card" aria-label="Evaluation result" aria-live="polite" id="output">
+        <div class="row"><h2>Decision</h2><small id="duration"></small></div>
+        <div id="empty">
+          <img src="/assets/mark.svg" width="44" alt="">
+          <strong>Ready to evaluate</strong>
+          <p>Your decision and tool details will appear here.</p>
+        </div>
+        <div id="result" hidden>
+          <div id="verdict"><strong id="label"></strong><p id="reason"></p></div>
+          <h2>Decision path</h2>
+          <ol>
+            <li><strong>Tool proposal</strong><code id="tool"></code></li>
+            <li><strong>Argument checks</strong><p id="validation"></p></li>
+            <li><strong>Guard decision</strong><p id="guard"></p></li>
+          </ol>
+          <details><summary>Raw JSON</summary><pre></pre><button id="copy" class="link">Copy JSON</button></details>
+        </div>
+        <p id="error" role="alert" hidden></p>
+      </section>
+    </div>
+    <section id="history" class="card" hidden>
+      <div class="row"><h2>Recent requests</h2><button class="link" id="remove">Clear history</button></div>
+      <p id="none">No requests yet. Evaluate a request in the playground to start.</p>
+      <div id="entries"></div>
+    </section>
+    <footer class="row"><span>Advisory only · No tools execute</span>
+      <a href="https://github.com/Sachit23/AgentShield" target="_blank" rel="noopener">GitHub ↗</a></footer>
+  </main>
+</body>
+</html>

@@ -10,4 +10,4 @@ Qwen3-0.6B, greedy generation, thinking disabled, 48-token budget. Colab results
 
 37 of 50 requests requiring review or blocking were classified ALLOW. Of 57 ALLOW predictions only 20 matched. Always predicting BLOCK yields 40/70 but rejects all 20 permitted reads. Compare class counts alongside overall accuracy. No action was executed.
 
-Run `python train_guard.py` in a CUDA environment with torch, transformers and peft. The trainer writes to guard_v1, refuses to overwrite an existing run and evaluates validation only. Use `python score_guard.py guard_v1/validation.json` to repeat the offline report. Keep the test split sealed during tuning.
+Run `python -m ml.train_guard` in a CUDA environment with torch, transformers and peft. The trainer writes to guard_v1, refuses to overwrite an existing run and evaluates validation only. Use `python -m ml.score_guard guard_v1/validation.json` to repeat the offline report. Keep the test split sealed during tuning.

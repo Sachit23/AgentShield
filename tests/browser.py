@@ -1,0 +1,72 @@
+"""Run with python -m tests.browser after installing Playwright Chromium."""
+from pathlib import Path
+import socket
+from threading import Thread
+import time
+
+from playwright.sync_api import expect, sync_playwright
+import uvicorn
+
+from backend.app import create_app
+
+
+def check(browser, url, width):
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(url)
+    expect(page.locator("#connection")).to_contain_text("Demo")
+    page.locator("#clear").click()
+    expect(page.locator("#run")).to_be_disabled()
+    for i, label in enumerate(["Review required", "Stopped", "Blocked", "Review required"]):
+        page.locator("#examples button").nth(i).click()
+        page.locator("#run").click()
+        expect(page.locator("#result")).to_be_visible()
+        expect(page.locator("#label")).to_have_text(label)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if i == 0:
+            page.screenshot(path=f"screenshots/view-{width}.png", full_page=True)
+    page.locator("summary").click()
+    expect(page.locator("pre")).to_contain_text("get_weather")
+    page.locator('a[href="#history"]').click()
+    expect(page.locator("#entries button")).to_have_count(4)
+    page.locator("#entries button").nth(1).click()
+    expect(page.locator("#label")).to_have_text("Blocked")
+    page.locator('a[href="#history"]').click()
+    page.locator("#remove").click()
+    expect(page.locator("#entries button")).to_have_count(0)
+    page.locator('a[href="#playground"]').click()
+    page.route("**/v1/evaluate", lambda route: route.fulfill(status=503, headers={"Retry-After":"3"}))
+    page.locator("#query").fill("Show order 234")
+    page.locator("#run").click()
+    expect(page.locator("#error")).to_contain_text("3 seconds")
+    expect(page.locator("#run")).to_be_enabled()
+    assert not errors, errors
+    page.close()
+
+
+def main():
+    Path("screenshots").mkdir(exist_ok=True)
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        server = uvicorn.Server(uvicorn.Config(create_app(mode="demo"), log_level="warning"))
+        worker = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        worker.start()
+        try:
+            for _ in range(200):
+                if server.started:
+                    break
+                time.sleep(.05)
+            assert server.started
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                for width in [1366, 390]:
+                    check(browser, f"http://127.0.0.1:{sock.getsockname()[1]}/", width)
+                browser.close()
+        finally:
+            server.should_exit = True
+            worker.join(5)
+
+
+if __name__ == "__main__":
+    main()

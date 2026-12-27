@@ -13,4 +13,4 @@ Reported Kaggle run, one epoch on 700 synthetic examples, 350 batches. LoRA trai
 
 The adapter escalated one allowed request to review and blocked five review cases. These are validation results only. Zero observed false allows on 50 synthetic cases does not establish deployment safety. Decisions are advisory.
 
-Run `python evaluate_guard_pair.py /kaggle/working/guard_v1` to compare both models in the same runtime. It writes base_test.json and adapter_test.json in that directory. No tools execute.
+Run `python -m ml.evaluate_guard_pair /kaggle/working/guard_v1` to compare both models in the same runtime. It writes base_test.json and adapter_test.json in that directory. No tools execute.
