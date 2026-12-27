@@ -39,5 +39,5 @@ jobs:
         run: |
           docker run -d --name agentshield -p 127.0.0.1:8000:8000 agentshield:ci
           trap 'docker logs agentshield && docker rm -f agentshield' EXIT
-          curl --fail --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
+          curl --fail --retry 15 --retry-all-errors --max-time 3 --retry-delay 1 http://127.0.0.1:8000/health
           curl --fail http://127.0.0.1:8000/ | grep -q 'Request playground'
