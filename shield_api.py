@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Lock
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from shield_demo import BASE, route
 
@@ -61,6 +62,10 @@ def create_app(loader=load_generator):
             del app.state.generate
 
     api = FastAPI(title="AgentShield", lifespan=lifespan)
+
+    @api.get("/", include_in_schema=False)
+    def playground():
+        return FileResponse(Path(__file__).with_name("playground.html"))
 
     @api.get("/health")
     def health():
