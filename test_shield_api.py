@@ -32,3 +32,11 @@ class ApiTests(unittest.TestCase):
                 release.set()
             self.assertEqual(first.result().json()["status"], "REVIEW")
             self.assertEqual(call().status_code, 200)
+
+    def test_playground(self):
+        with TestClient(create_app(lambda: None)) as c:
+            page = c.get("/")
+            self.assertEqual(page.status_code, 200)
+            self.assertIn("text/html", page.headers["content-type"])
+            self.assertIn("/v1/evaluate", page.text)
+            self.assertNotIn("/", c.get("/openapi.json").json()["paths"])
