@@ -148,8 +148,12 @@ function change(action, fields = {}) {
   task(async () => {
     if (action === "assist") put("assist","Checking request…");
     const updated = await api("/" + active.id, {version:active.version,action,...fields});
+    // Render once so a subsequent queue refresh cannot close an open follow-up.
+    const index = model.tickets.findIndex(t => t.id === updated.id);
+    model.tickets[index] = updated;
+    if (!matches(updated)) el("filter").value = updated.state === "Resolved" ? "Resolved" : "Open";
     display(updated);
-    await load(updated);
+    queue();
   });
 }
 

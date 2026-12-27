@@ -89,3 +89,26 @@ class DeskTests(unittest.TestCase):
                 self.assertEqual(res["state"], "Needs agent")
                 self.assertIsNone(res["order"])
             self.assertEqual(calls.count("guard"), 2)
+
+    def test_live_wiring_with_stubbed_weights(self):
+        from unittest.mock import patch
+
+        for device in ["cpu", "cuda"]:
+            calls = []
+
+            def model(adapter, system, user):
+                calls.append(adapter)
+                if adapter == "tool":
+                    return '{"tool":"get_order","arguments":{"order_id":7281}}'
+                self.assertEqual(json.loads(user)["access"], "granted")
+                return '{"decision":"ALLOW"}'
+
+            with self.subTest(device=device), patch("backend.app.load_generator", return_value=model) as load:
+                api = create_app(mode="live", device=device, database=self.path)
+                with TestClient(api) as client:
+                    load.assert_called_once_with(device=device)
+                    t = self.create("Show order 7281", customer=345)
+                    response = client.post(f"/v1/desk/{t['id']}", json={"action":"assist","version":0})
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn("ABC123", response.json()["draft"])
+                    self.assertEqual(calls, ["tool", "guard"])
