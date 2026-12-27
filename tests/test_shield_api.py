@@ -37,7 +37,7 @@ class ApiTests(unittest.TestCase):
 
     def test_playground(self):
         with TestClient(create_app(lambda: None)) as c:
-            page = c.get("/")
+            page = c.get("/playground")
             self.assertEqual(page.status_code, 200)
             self.assertIn("text/html", page.headers["content-type"])
             self.assertIn("AgentShield", page.text)

@@ -30,6 +30,8 @@ def route(generate, request, access="unknown"):
     result = dict(proposal=proposal, status=status, reason=reason)
     if status != "REVIEW":
         return result
+    if callable(access):
+        access = access(proposal)
     if access not in ("granted", "unknown"):
         result.update(status="BLOCK", reason="denied or invalid access")
         return result

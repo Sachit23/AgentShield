@@ -24,3 +24,6 @@ node_modules/
 /agenttool_lora/
 /adapters/
 /screenshots/
+
+/var/
+*.sqlite3*

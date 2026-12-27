@@ -20,7 +20,7 @@ function navigate() {
   $("#history").hidden = !past;
   $("#playground").hidden = past;
   $("h1").textContent = past ? "Request history" : "Request playground";
-  for (const tab of document.querySelectorAll("nav a")) {
+  for (const tab of document.querySelectorAll("nav a[href^='#']")) {
     if ((tab.hash === "#history") === past) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   }
