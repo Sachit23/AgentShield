@@ -112,3 +112,19 @@ class DeskTests(unittest.TestCase):
                     self.assertEqual(response.status_code, 200)
                     self.assertIn("ABC123", response.json()["draft"])
                     self.assertEqual(calls, ["tool", "guard"])
+
+    def test_competing_approvals_cancel_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        tickets = [self.action(self.create("Cancel order 8942")) for _ in range(5)]
+        start = Barrier(len(tickets))
+
+        def approve(ticket):
+            start.wait(timeout=5)
+            return self.client.post(f"/v1/desk/{ticket['id']}", json={
+                "action": "approve", "version": ticket["version"], "confirm_order": 8942
+            }).status_code
+
+        with ThreadPoolExecutor(len(tickets)) as pool:
+            self.assertEqual(sorted(pool.map(approve, tickets)), [200, 409, 409, 409, 409])
