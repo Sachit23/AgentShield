@@ -40,5 +40,3 @@ def load_generator(tool_path=None, guard_path=None):
         return tok.decode(ids[0, x.input_ids.shape[1]:], skip_special_tokens=True).strip()
 
     return generate
-
-

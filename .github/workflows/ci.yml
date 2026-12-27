@@ -1,7 +1,7 @@
 name: Application checks
 on:
   push:
-    branches: [main, feat/request-playground]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -35,3 +35,9 @@ jobs:
           path: screenshots/
           retention-days: 7
       - run: docker build -t agentshield:ci .
+      - name: Verify container readiness
+        run: |
+          docker run -d --name agentshield -p 127.0.0.1:8000:8000 agentshield:ci
+          trap 'docker logs agentshield && docker rm -f agentshield' EXIT
+          curl --fail --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/health
+          curl --fail http://127.0.0.1:8000/ | grep -q 'Request playground'

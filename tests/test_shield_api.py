@@ -27,7 +27,9 @@ class ApiTests(unittest.TestCase):
             first = pool.submit(call)
             try:
                 self.assertTrue(entered.wait(3))
-                self.assertEqual(call().status_code, 503)
+                busy = call()
+                self.assertEqual(busy.status_code, 503)
+                self.assertEqual(busy.headers["Retry-After"], "2")
             finally:
                 release.set()
             self.assertEqual(first.result().json()["status"], "REVIEW")

@@ -76,7 +76,7 @@ def create_app(loader=None, *, mode="live"):
             raise HTTPException(503, "Inference busy", headers={"Retry-After": "2"})
         try:
             result = route(api.state.generate, body.query, "unknown")
-            if not isinstance(result.get("proposal"), dict):
+            if result["reason"] in {"invalid envelope", "invalid types", "invalid arguments"} or not isinstance(result.get("proposal"), dict):
                 result.pop("proposal", None)
             return result
         finally:

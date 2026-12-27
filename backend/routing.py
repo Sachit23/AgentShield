@@ -8,7 +8,7 @@ from backend.validation import check_proposal
 def parse(raw):
     try:
         obj = json.loads(raw)
-    except ValueError:
+    except (ValueError, RecursionError):
         return "INVALID"
     if isinstance(obj, dict) and set(obj) == {"decision"} and obj["decision"] in ("ALLOW", "REVIEW", "BLOCK"):
         return obj["decision"]
@@ -43,5 +43,3 @@ def route(generate, request, access="unknown"):
     else:
         result.update(status="REVIEW", reason="advisory only; independent authorization required")
     return result
-
-
