@@ -29,7 +29,8 @@ jobs:
       - run: node --test tests/ui.test.mjs
       - run: python -m playwright install --with-deps chromium
       - run: python -m tests.browser
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: application-views
           path: screenshots/

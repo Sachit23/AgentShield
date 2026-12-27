@@ -15,7 +15,7 @@ def check(browser, url, width):
     page = browser.new_page(viewport={"width": width, "height": 900})
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
-    page.goto(url + "/playground")
+    page.goto(url.rstrip("/") + "/playground")
     expect(page.locator("#connection")).to_contain_text("Demo")
     page.locator("#clear").click()
     expect(page.locator("#run")).to_be_disabled()
