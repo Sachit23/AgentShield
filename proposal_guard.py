@@ -40,4 +40,3 @@ def check_proposal(query, proposal):
     if tool == "cancel_order" and not re.search(r"\bcancel\b", query, re.I):
         return "BLOCK", "no explicit cancel verb"
     return "REVIEW", "intent and authorization unverified"
-
