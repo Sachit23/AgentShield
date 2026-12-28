@@ -16,4 +16,4 @@ Kaggle run reported by the project author. One Tesla T4, PyTorch 2.11.0+cu130, P
 
 Sharing saved 1136.89 MiB of PyTorch allocations (49.4% resident, 48.7% peak). Switch time across 30 changes was 6.802 ms median and 7.37 ms p95. All 30 result objects matched. This measures agreement on six repeated scenarios, not accuracy on 30 independent requests. The timing difference is too small to claim a consistent speedup. No HTTP, queueing or simultaneous traffic was measured.
 
-Run python benchmark_shared.py TOOL_DIR GUARD_DIR --repeats 5 --out performance with local adapter directories. Both models use one device.
+Run python -m ml.benchmark_shared TOOL_DIR GUARD_DIR --repeats 5 --out performance with local adapter directories. Both models use one device.

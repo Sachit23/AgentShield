@@ -11,7 +11,7 @@ The four fresh misses were an invented order 1001, a delay used as tracking ID 3
 
 ## Reproduce the offline proposal checks
 
-Run `python -m unittest -v test_proposal_guard` from the project root. The tests replay the five incorrect actionable proposals and include valid controls.
+Run `python -m unittest -v tests.test_proposal_guard` from the project root. The tests replay the five incorrect actionable proposals and include valid controls.
 
 Four of the five incorrect proposals trigger BLOCK. The redirect proposal reaches REVIEW because its ID appears in the request. STOP routes non-executing outputs away from tools without judging whether clarification or abstention was correct.
 

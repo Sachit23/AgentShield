@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Support desk · AgentShield</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/desk.css">
+  <script type="module" src="/assets/desk.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="brand" href="/"><img src="/assets/mark.svg" width="31" alt="">AgentShield</a>
+  <nav aria-label="Workspace"><a href="/" aria-current="page">Support desk</a><a href="/playground">Playground</a></nav>
+  <div class="docs" id="connection" role="status">Connecting</div>
+</div></header>
+<main class="wrap">
+  <div class="row heading">
+    <div><h1>Support inbox</h1><p id="summary">Loading tickets…</p></div>
+    <button class="primary" id="create">＋ New ticket</button>
+  </div>
+  <p id="problem" role="alert" hidden></p>
+  <div id="desk">
+    <aside class="card" id="queue">
+      <div class="row filters">
+        <select id="filter" aria-label="Ticket filter">
+          <option>Open</option><option>Approval</option><option>Resolved</option><option>All</option>
+        </select>
+        <button class="link" id="reload">Refresh</button>
+      </div>
+      <div id="list"></div>
+    </aside>
+    <section class="card" id="case" aria-label="Selected ticket">
+      <p id="blank">Choose a ticket from the inbox.</p>
+      <div id="panel" hidden>
+        <button id="back" class="link">← Inbox</button>
+        <div class="row"><small id="number"></small><span id="state" class="pill"></span></div>
+        <h2 id="name"></h2>
+        <blockquote id="message"></blockquote>
+        <div id="start">
+          <button id="assist" class="primary">✧ Prepare response</button>
+          <p id="explain"></p>
+        </div>
+        <div id="order" hidden>
+          <div class="row"><b id="item"></b><span id="amount"></span></div>
+          <p id="shipment"></p>
+        </div>
+        <p id="note" role="status"></p>
+        <div id="approval" hidden>
+          <button id="approve" class="danger">Review cancellation</button>
+          <button id="decline" class="secondary">Decline</button>
+        </div>
+        <div id="response" hidden>
+          <label for="reply">Customer reply</label>
+          <textarea rows="3" id="reply" maxlength="512" placeholder="Write a reply for the customer"></textarea>
+          <div class="row">
+            <button id="copyReply" class="link">Copy reply</button>
+            <button id="resolve" class="primary">Save &amp; resolve</button>
+          </div>
+        </div>
+        <details id="follow">
+          <summary>Add customer follow-up</summary>
+          <textarea rows="2" aria-label="Customer follow-up" id="update" maxlength="512" placeholder="Enter the full updated request, including the order ID."></textarea>
+          <button id="add" class="secondary">Add message</button>
+        </details>
+        <details id="audit">
+          <summary>Ticket activity &amp; model details</summary>
+          <div id="events"></div><pre id="trace"></pre>
+        </details>
+      </div>
+    </section>
+  </div>
+  <footer class="row"><span>Sample store · Changes stay local. No emails or payments.</span><a href="/docs">API docs ↗</a></footer>
+</main>
+<dialog id="new">
+  <form id="ticketForm">
+    <h2>New ticket</h2>
+    <label for="person">Sample customer</label><select id="person"></select>
+    <label for="request">Customer message</label>
+    <textarea id="request" rows="4" required maxlength="512" placeholder="Where is my order 7281?"></textarea>
+    <div class="row"><button type="button" class="dismiss">Close</button><button class="primary">Create ticket</button></div>
+  </form>
+</dialog>
+<dialog id="confirmation">
+  <h2 id="question"></h2><p id="warning"></p>
+  <div class="row"><button class="dismiss">Go back</button><button id="confirm" class="danger">Confirm cancellation</button></div>
+</dialog>
+</body>
+</html>
